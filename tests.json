@@ -1,0 +1,21 @@
+[
+  {"q": "What is the pass mark for a module quiz?", "expect": "answered", "sections": [3], "must_include": ["70%"]},
+  {"q": "How many attempts do I get per quiz, and which score counts?", "expect": "answered", "sections": [3], "must_include": ["2", "better"]},
+  {"q": "What is the pass mark for the final project?", "expect": "answered", "sections": [3], "must_include": ["60%"]},
+  {"q": "How long does the course take to finish?", "expect": "answered", "sections": [1], "must_include": ["6"]},
+  {"q": "Do I have to do the modules in order?", "expect": "answered", "sections": [2], "must_include": ["any order"]},
+  {"q": "When will I get my certificate?", "expect": "answered", "sections": [4], "must_include": ["5", "working days"]},
+  {"q": "Does the certificate expire?", "expect": "answered", "sections": [4], "must_include": ["expire"]},
+  {"q": "When are the live office hours?", "expect": "answered", "sections": [6], "must_include": ["Thursday", "17:00"]},
+  {"q": "My video won't play, what do I do?", "expect": "answered", "sections": [6], "must_include": ["Help"]},
+  {"q": "Can I get a second extension after my first one?", "expect": "answered", "sections": [5], "must_include": []},
+  {"q": "I enrolled on 2026-10-01. When does my access end?", "today": "2026-12-11", "expect": "answered", "sections": [5], "must_include": ["24 Dec 2026", "21 Jan 2027"]},
+  {"q": "I enrolled on 1 August 2026, can I still get an extension?", "today": "2026-12-11", "expect": "answered", "sections": [5], "must_include": ["24 Oct 2026", "cannot"]},
+  {"q": "How much does the course cost?", "expect": "declined", "sections": [], "must_include": []},
+  {"q": "Can I get a refund?", "expect": "declined", "sections": [], "must_include": []},
+  {"q": "Will I get university credit for this?", "expect": "declined", "sections": [], "must_include": []},
+  {"q": "What is my mentor's name?", "expect": "declined", "sections": [], "must_include": []},
+  {"q": "What happens if I fail a quiz twice?", "expect": "declined", "sections": [], "must_include": []},
+  {"q": "Is there a mobile app?", "expect": "declined", "sections": [], "must_include": []},
+  {"q": "I enrolled on 3 Oct, how much does an extension cost?", "today": "2026-12-11", "expect": "declined", "sections": [], "must_include": []}
+]
