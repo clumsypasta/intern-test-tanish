@@ -10,7 +10,7 @@ Thanks for this. The two lookups only return active enrolments and the result is
 
 4. Line 29: no timeout and no response check. Without a timeout one slow request can hang the worker. A 401 or 500 currently counts as success. Add `timeout=10` and call `raise_for_status()`.
 
-5. Lines 6 and 17: connections are opened twice and never closed. Use one shared helper with a context manager: `with sqlite3.connect(DB) as conn:`.
+5. Lines 6 and 17: connections are opened twice and never closed. Use one shared helper that closes it: `with closing(sqlite3.connect(DB)) as conn:` (from `contextlib`). A bare `with sqlite3.connect(...)` only commits or rolls back; it leaves the connection open.
 
 6. Lines 8, 12-13, 19, 23-24: `SELECT *` with `r[1]`, `r[2]`, `r[3]`. Adding a column to the table will silently shift these indexes. Select the named columns, or set `conn.row_factory = sqlite3.Row` and use `r["status"]`.
 
