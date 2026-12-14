@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Course assistant · Data Literacy for Managers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4f4ef; --ink: #16181b; --ink-2: #5a5e64; --rule: #d6d6cd; --mark: #ffe14d;
+    --serif: "Newsreader", Georgia, serif; --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    --spring: cubic-bezier(.22, 1.2, .36, 1); --out: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--serif); }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mono { font-family: var(--mono); font-size: 12.5px; letter-spacing: .01em; }
+
+  .page { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); min-height: 100vh; }
+  .desk { padding: 40px clamp(20px, 5vw, 72px) 64px; }
+  .guide { position: sticky; top: 0; height: 100vh; overflow-y: auto; border-left: 1px solid var(--rule); padding: 40px clamp(20px, 3vw, 44px) 48px; }
+
+  header { display: flex; justify-content: space-between; gap: 16px; color: var(--ink-2); margin-bottom: 72px; }
+  h1 { font-weight: 400; font-size: clamp(38px, 5vw, 58px); line-height: 1.02; letter-spacing: -.02em; margin: 0 0 14px; }
+  .lede { color: var(--ink-2); max-width: 34em; margin: 0 0 36px; }
+
+  form { display: flex; align-items: flex-end; gap: 12px; border-bottom: 1.5px solid var(--ink); padding-bottom: 8px; }
+  #q { flex: 1; min-width: 0; border: 0; background: none; font-size: 22px; padding: 6px 0; outline: none; }
+  #q::placeholder { color: #9a9d9f; }
+  form:focus-within { border-bottom-width: 3px; padding-bottom: 6.5px; }
+  .ask { border: 0; background: var(--ink); color: var(--paper); padding: 9px 18px; cursor: pointer;
+         font-family: var(--mono); font-size: 13px; transition: transform .25s var(--spring); }
+  .ask:hover { transform: translateY(-1px); }
+  .ask:active { transform: translateY(1px); }
+  .ask:disabled { opacity: .55; cursor: progress; transform: none; }
+
+  .try { margin: 14px 0 0; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .try button { border: 0; background: none; padding: 2px 0; text-align: left; cursor: pointer; color: var(--ink-2);
+                text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; }
+  .try button:hover { color: var(--ink); text-decoration-color: var(--ink); }
+
+  #thread { list-style: none; padding: 0; margin: 48px 0 0; }
+  .entry { padding: 26px 0 28px; border-top: 1px solid var(--rule); }
+  .entry .asked { color: var(--ink-2); font-style: italic; margin: 0 0 8px; }
+  .entry .said { font-size: 21px; line-height: 1.45; margin: 0; max-width: 34em; }
+  .entry.declined .said, .entry.error .said { color: var(--ink-2); padding-left: 16px; border-left: 2px dashed var(--rule); }
+  .entry .meta { color: var(--ink-2); margin-top: 12px; }
+  .cite { border: 0; padding: 0 3px; margin: 0 1px; cursor: pointer; font-family: var(--mono); font-size: .72em;
+          background: var(--mark); color: var(--ink); vertical-align: .12em; transition: transform .2s var(--spring); }
+  .cite:hover { transform: translateY(-2px); }
+
+  .tl { position: relative; height: 92px; margin: 26px 6px 4px; }
+  .tl .seg { position: absolute; top: 40px; height: 2px; background: var(--ink); transform-origin: left; }
+  .tl .seg.now { height: 8px; top: 37px; background: var(--mark); }
+  .tl .seg.ext { background: none; border-top: 2px dashed var(--ink-2); height: 0; }
+  .tl .seg.gone { background: none; border-top: 2px dotted var(--rule); height: 0; }
+  .pin { position: absolute; top: 34px; width: 0; }
+  .pin i { position: absolute; left: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid var(--paper); }
+  .pin.hollow i { background: var(--paper); border-color: var(--ink-2); }
+  .pin.today i { left: -1px; top: -10px; width: 2px; height: 34px; border: 0; border-radius: 0; }
+  .pin span { position: absolute; top: 22px; white-space: nowrap; transform: translateX(-50%); font-family: var(--mono); font-size: 11.5px; line-height: 1.35; color: var(--ink-2); text-align: center; }
+  .pin span b { display: block; font-weight: 500; color: var(--ink); }
+  .pin.today span { top: -34px; }
+  .pin.first span { transform: none; text-align: left; left: -7px; }
+  .pin.last span { transform: translateX(-100%); text-align: right; left: 7px; }
+
+  .guide h2 { margin: 0 0 24px; font-weight: 500; color: var(--ink-2); }
+  .sec { margin: 0 0 20px; transition: opacity .4s var(--out); }
+  .sec h3 { margin: 0 0 2px; font-size: 17px; font-weight: 500; display: flex; gap: 10px; align-items: baseline; }
+  .sec h3 .mono { color: var(--ink-2); }
+  .sec p { margin: 0; font-size: 15px; line-height: 1.6; }
+  .sec .mark { background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 60% / 0% 78%;
+               box-decoration-break: clone; -webkit-box-decoration-break: clone;
+               transition: background-size .9s var(--out); }
+  .sec.lit .mark { background-size: 100% 78%; }
+  .reading .sec { opacity: .45; }
+  .scan { position: absolute; left: 0; right: 0; height: 1.5px; background: var(--ink); top: 0; opacity: 0; pointer-events: none; }
+  .reading .scan { opacity: 1; animation: scan 1.3s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+  @keyframes scan { to { top: calc(100% - 2px); } }
+  .guide .note { color: var(--ink-2); margin-top: 28px; }
+
+  footer { margin-top: 56px; color: var(--ink-2); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  footer input { border: 1px solid var(--rule); background: none; padding: 3px 6px; font-family: var(--mono); font-size: 12.5px; }
+
+  @media (max-width: 900px) {
+    .page { grid-template-columns: 1fr; }
+    .guide { position: relative; height: auto; border-left: 0; border-top: 1px solid var(--ink); }
+    header { margin-bottom: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <main class="desk">
+    <header class="mono"><span>Data Literacy for Managers</span><span>Course assistant</span></header>
+    <h1>Ask the course guide.</h1>
+    <p class="lede">Answers come only from the six sections of the guide, and each one points to the passage it used. If the guide doesn't say, the assistant tells you who to ask instead of guessing.</p>
+
+    <form id="form">
+      <label for="q" class="sr">Your question</label>
+      <input id="q" autocomplete="off" maxlength="500" placeholder="When does my access end?">
+      <button class="ask" id="ask">Ask</button>
+    </form>
+    <div class="try mono"><span>Try</span>
+      <button type="button">I enrolled on 1 Oct 2026. When does my access end?</button>
+      <button type="button">What happens if I fail a quiz?</button>
+      <button type="button">Can I get a refund?</button>
+    </div>
+
+    <ol id="thread" aria-live="polite"></ol>
+
+    <footer class="mono">
+      <label for="today">Today is</label><input type="date" id="today">
+      <span>Change it to see how deadlines shift.</span>
+    </footer>
+  </main>
+
+  <aside class="guide" id="guide" aria-label="Course guide">
+    <div class="scan"></div>
+      <h2 class="mono">The guide, §1 to §6</h2>
+      <div id="sections"></div>
+      <p class="note mono">This is everything the assistant knows.</p>
+  </aside>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const narrow = () => matchMedia("(max-width: 900px)").matches;
+const SOURCE = { llm: "Answered from the guide", calc: "Worked out in code from §5", retrieval: "Closest passage in the guide",
+                 declined: "Not covered by the guide. Logged for the course team." };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fmt = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const enter = (node, delay = 0) => still || node.animate(
+  [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+  { duration: 560, delay, easing: "cubic-bezier(.22,1.2,.36,1)", fill: "backwards" });
+
+$("#today").value = new Date().toLocaleDateString("en-CA");
+
+fetch("/api/guide").then(r => r.json()).then(guide => {
+  for (const s of guide) {
+    const sec = el("section", "sec"); sec.id = "s" + s.n;
+    const h = el("h3"); h.append(el("span", "mono", "§" + s.n), s.title);
+    const p = el("p"); p.append(el("span", "mark", s.text));
+    sec.append(h, p); $("#sections").append(sec);
+  }
+});
+
+function light(sections, scroll) {
+  document.querySelectorAll(".sec").forEach(s => s.classList.toggle("lit", sections.includes(+s.id.slice(1))));
+  const first = sections.length && $("#s" + sections[0]);
+  if (scroll && first) first.scrollIntoView({ behavior: still ? "auto" : "smooth", block: narrow() ? "center" : "nearest" });
+}
+
+// Turn "(§1, §3)" in the answer text into buttons that light up those sections.
+function said(text) {
+  const p = el("p", "said");
+  for (const part of text.split(/(\((?:§\d(?:, )?)+\))/)) {
+    const nums = part.startsWith("(§") ? part.match(/\d/g).map(Number) : null;
+    if (!nums) { p.append(part); continue; }
+    for (const n of nums) {
+      const b = el("button", "cite", "§" + n);
+      b.type = "button"; b.setAttribute("aria-label", "Show section " + n + " of the guide");
+      b.onclick = () => light([n], true);
+      p.append(b);
+    }
+  }
+  return p;
+}
+
+function timeline(t) {
+  const d = iso => new Date(iso + "T00:00:00").getTime();
+  const active = d(t.today) <= d(t.end);
+  const lo = d(t.enrolled), hi = Math.max(active ? d(t.extended) : d(t.end), d(t.today));
+  const x = iso => (hi === lo ? 0 : (d(iso) - lo) / (hi - lo) * 100);
+  const box = el("div", "tl"); box.setAttribute("role", "img");
+  box.setAttribute("aria-label", `Enrolled ${fmt(t.enrolled)}, access ${active ? "ends" : "ended"} ${fmt(t.end)}` + (active ? `, ${fmt(t.extended)} with an extension` : ""));
+  const seg = (cls, a, b) => { const s = el("div", "seg " + cls); s.style.left = x(a) + "%"; s.style.width = Math.max(0, x(b) - x(a)) + "%"; return s; };
+  const pin = (cls, at, label, date) => {
+    const p = el("div", "pin " + cls); p.style.left = x(at) + "%";
+    const s = el("span"); s.append(el("b", null, label), date);
+    p.append(el("i"), s); return p;
+  };
+  const segs = active
+    ? [seg("", t.enrolled, t.today), seg("now", t.today, t.end), seg("ext", t.end, t.extended)]
+    : [seg("", t.enrolled, t.end), seg("gone", t.end, t.today)];
+  const pins = [pin("first", t.enrolled, "Enrolled", fmt(t.enrolled)),
+                pin("", t.end, active ? "Access ends" : "Access ended", fmt(t.end)),
+                active ? pin("hollow last", t.extended, "With extension", fmt(t.extended)) : null,
+                pin("today" + (active ? "" : " last"), t.today, "Today", "")].filter(Boolean);
+  box.append(...segs, ...pins);
+  if (!still) {
+    segs.forEach((s, i) => s.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      { duration: 520, delay: 250 + i * 380, easing: "cubic-bezier(.65,0,.35,1)", fill: "backwards" }));
+    pins.forEach((p, i) => p.animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }],
+      { duration: 420, delay: 200 + i * 300, easing: "cubic-bezier(.22,1.3,.36,1)", fill: "backwards" }));
+  }
+  return box;
+}
+
+function render(question, r) {
+  const li = el("li", "entry " + r.status);
+  const asked = el("p", "asked", question), body = said(r.text);
+  const meta = el("div", "meta mono", r.status === "declined" ? SOURCE.declined
+    : r.status === "clarify" ? "Needs one more detail" : SOURCE[r.source] || "");
+  li.append(asked, body);
+  if (r.timeline) li.append(timeline(r.timeline));
+  li.append(meta);
+  li.addEventListener("mouseenter", () => light(r.sections));
+  $("#thread").prepend(li);
+  enter(asked); enter(body, 90); enter(meta, 200);
+}
+
+async function ask(question) {
+  question = question.trim();
+  if (!question) return $("#q").focus();
+  $("#ask").disabled = true; $("#ask").textContent = "Reading…";
+  $("#guide").classList.add("reading"); light([]);
+  try {
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, today: $("#today").value || null }) });
+    if (!res.ok) throw new Error(res.status);
+    const r = await res.json();
+    render(question, r);
+    setTimeout(() => light(r.sections, !narrow()), still ? 0 : 250);  // on phones, keep the answer in view
+    $("#q").value = "";
+  } catch {
+    render(question, { status: "error", text: "Couldn't reach the assistant. Check that web.py is still running.", sections: [] });
+  } finally {
+    $("#guide").classList.remove("reading");
+    $("#ask").disabled = false; $("#ask").textContent = "Ask";
+  }
+}
+
+$("#form").addEventListener("submit", e => { e.preventDefault(); ask($("#q").value); });
+document.querySelectorAll(".try button").forEach(b => b.onclick = () => { $("#q").value = b.textContent; ask(b.textContent); });
+</script>
+</body>
+</html>

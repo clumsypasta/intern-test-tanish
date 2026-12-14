@@ -61,19 +61,22 @@ def access(question, today):
     if enrol > today:
         return _result("clarify", "That enrolment date is in the future, please check it.", [])
     end = enrol + timedelta(days=84)  # 12 weeks; end is the last day of access
+    extended = end + timedelta(days=28)
+    timeline = {"enrolled": str(enrol), "today": str(today), "end": str(end), "extended": str(extended)}
     if today > end:
         return _result("answered", f"Your 12 weeks of access ended on {show(end)} (§5). "
-                                   "Extensions cannot be granted after access has ended (§5).", [5])
+                                   "Extensions cannot be granted after access has ended (§5).", [5], timeline)
     text = (f"Your 12 weeks of access run until {show(end)} (§5). You can request one 4-week extension "
-            f"through the Help button before then, which would take access to {show(end + timedelta(days=28))} (§5).")
+            f"through the Help button before then, which would take access to {show(extended)} (§5).")
     days_left = (end - today).days
     if days_left <= 14:
         text += f" Only {days_left} day(s) left, so request any extension now."
-    return _result("answered", text, [5])
+    return _result("answered", text, [5], timeline)
 
 
-def _result(status, text, sections):
-    return {"status": status, "text": text, "sections": sections, "source": "calc"}
+def _result(status, text, sections, timeline=None):
+    # timeline carries the computed dates for the web UI; the CLI and evaluation ignore it
+    return {"status": status, "text": text, "sections": sections, "source": "calc", "timeline": timeline}
 
 
 if __name__ == "__main__":  # self-check: python calc.py
