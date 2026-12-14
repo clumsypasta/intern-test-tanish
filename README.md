@@ -23,7 +23,7 @@ Then fill the three variables in `.env`. Any OpenAI-compatible provider works; `
 |---|---|
 | `LLM_API_KEY` | your key (`ollama` for Ollama) |
 | `LLM_BASE_URL` | `https://api.groq.com/openai/v1` |
-| `LLM_MODEL` | `llama-3.3-70b-versatile` |
+| `LLM_MODEL` | `openai/gpt-oss-120b` |
 
 Leave `LLM_API_KEY` empty and the assistant runs on keyword retrieval with no model at all.
 
@@ -44,7 +44,9 @@ The web page is an addition beyond the CLI. It runs on the standard library (no 
 
 ## How a model plugs in
 
-`llm.py` sends the question and a fixed system prompt holding the whole guide to `{LLM_BASE_URL}/chat/completions`, temperature 0, and asks for JSON: status, answer, sections. `assistant.py` then checks that reply. It declines if the model says "not covered", cites no valid section, or gives an answer containing a number that the cited sections don't contain. It also adds the citation itself. On any network error or unparseable reply, it falls back to retrieval.
+`llm.py` sends the question and a fixed system prompt holding the whole guide to `{LLM_BASE_URL}/chat/completions`, temperature 0, and asks for JSON: status, answer, sections. `assistant.py` then checks that reply. It declines if the model says "not covered", cites no valid section, or gives an answer containing a number that the cited sections don't contain. It also adds the citation itself. On any network error or unparseable reply, it falls back to retrieval and prints the reason to stderr.
+
+Rate limits: model calls go out one at a time. On a 429 or 503 the assistant waits as long as the provider's `Retry-After` header asks (2s, then 4s, if there is none) and tries up to 3 times. If the provider asks for more than 20 seconds, that usually means a daily cap, so it falls back at once instead of hanging. In model mode `evaluate.py` reports how many tests fell back, so a mixed score is never reported as a model score. Groq's free tier (8,000 tokens a minute) allows about ten answers a minute, because every call sends the whole guide.
 
 ## Evaluation
 
