@@ -1,21 +1,42 @@
 """Course assistant: answer from the guide, calculate dates in code, or hand off to a human."""
+import os
 import re
 from datetime import date
 
+from dotenv import load_dotenv
+
 import calc
+import llm
 from guide import GUIDE
+
+load_dotenv()
 
 DECLINE = ("I can't answer that from the course guide, so I won't guess. Please ask in the course "
            "discussion forum or use the Help button on the course page.")
 OUT_OF_SCOPE = re.compile(
     r"\b(price|pricing|cost|fees?|refunds?|discounts?|payment|credits?|accredited|accreditation|university|"
     r"scholarship|mentors?'?s? names?|names of the mentors|who (is|are) (my|the) mentors?)\b", re.I)
+NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split()
+NUMBER_WORD = re.compile(r"\b(" + "|".join(NUMBERS) + r")\b", re.I)
 STOP = set("the a an is are do i my me can to of for and in it what how when does will get on if".split())
 
 
 def tokens(text):
     return {w[:-1] if len(w) > 3 and w.endswith("s") else w
             for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOP}
+
+
+def digits(text):
+    """Number words zero to twelve become digits, so "two" and "2" compare equal."""
+    return NUMBER_WORD.sub(lambda m: str(NUMBERS.index(m.group().lower())), text)
+
+
+def section(s):
+    try:
+        n = int(str(s).strip().lstrip("§"))
+    except ValueError:
+        return None
+    return n if n in GUIDE else None
 
 
 def result(status, text, sections, source):
@@ -35,6 +56,22 @@ def retrieve(question):
     return result("answered", f"Closest match in the guide: {GUIDE[n]} (§{n})", [n], "retrieval")
 
 
+def from_model(question, out):
+    """Validate the model's reply; anything doubtful becomes a decline."""
+    if out.get("status") != "answered":
+        return decline(question, "llm_not_covered", "llm")
+    sections = sorted({n for n in map(section, out.get("sections") or []) if n})
+    text = out.get("answer")
+    if not sections or not isinstance(text, str) or not text.strip() or len(text) > 600:
+        return decline(question, "failed_grounding", "llm")
+    text = re.sub(r"\s*\(?§\s*\d+\)?", "", text).strip()
+    # Grounding: every number in the answer must appear in the sections it cites.
+    cited = set(re.findall(r"\d+", digits(" ".join(GUIDE[n] for n in sections))))
+    if not set(re.findall(r"\d+", digits(text))) <= cited:
+        return decline(question, "failed_grounding", "llm")
+    return result("answered", f"{text} ({', '.join(f'§{n}' for n in sections)})", sections, "llm")
+
+
 def answer(question, today=None):
     q = (question or "").strip()
     today = today or date.today()
@@ -42,4 +79,10 @@ def answer(question, today=None):
         return result("clarify", "Please type a question.", [], "rule")
     if OUT_OF_SCOPE.search(q.replace("’", "'")):  # rules run before the calculator on purpose
         return decline(q, "out_of_scope", "rule")
-    return calc.access(q, today) or retrieve(q)
+    if found := calc.access(q, today):
+        return found
+    if os.getenv("LLM_API_KEY"):
+        out = llm.ask(q)
+        if out is not None:
+            return from_model(q, out)
+    return retrieve(q)  # no key, or the model failed
