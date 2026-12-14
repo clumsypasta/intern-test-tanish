@@ -1,7 +1,12 @@
 """Course assistant: answer from the guide, calculate dates in code, or hand off to a human."""
+import argparse
+import json
 import os
 import re
-from datetime import date
+import sys
+from collections import Counter
+from datetime import date, datetime
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -11,6 +16,7 @@ from guide import GUIDE
 
 load_dotenv()
 
+GAP_LOG = Path(__file__).with_name("unanswered.jsonl")
 DECLINE = ("I can't answer that from the course guide, so I won't guess. Please ask in the course "
            "discussion forum or use the Help button on the course page.")
 OUT_OF_SCOPE = re.compile(
@@ -44,6 +50,11 @@ def result(status, text, sections, source):
 
 
 def decline(question, reason, source):
+    """Every decline is logged so the team can see what the guide is missing."""
+    if GAP_LOG:
+        with open(GAP_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"ts": datetime.now().isoformat(timespec="seconds"),
+                                "question": question, "reason": reason}) + "\n")
     return result("declined", DECLINE, [], source)
 
 
@@ -86,3 +97,38 @@ def answer(question, today=None):
         if out is not None:
             return from_model(q, out)
     return retrieve(q)  # no key, or the model failed
+
+
+def print_gaps():
+    rows = [json.loads(line) for line in GAP_LOG.open(encoding="utf-8")] if GAP_LOG.exists() else []
+    for reason, n in Counter(r["reason"] for r in rows).most_common():
+        print(f"{n:4}  {reason}")
+    print(f"\n{len(rows)} declines. Distinct questions:")
+    for q in dict.fromkeys(r["question"] for r in rows):
+        print(f"  - {q}")
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # § breaks the default Windows console encoding
+    p = argparse.ArgumentParser(description="Ask the Data Literacy for Managers course assistant.")
+    p.add_argument("question", nargs="?", help="ask once; leave out for an interactive loop")
+    p.add_argument("--today", type=date.fromisoformat, help="override today's date (YYYY-MM-DD)")
+    p.add_argument("--gaps", action="store_true", help="summarise questions the assistant declined")
+    args = p.parse_args()
+    if args.gaps:
+        return print_gaps()
+    if args.question is not None:
+        return print(answer(args.question, args.today)["text"])
+    print("Ask about the course. A blank line quits.")
+    while True:
+        try:
+            q = input("> ").strip()
+        except EOFError:
+            break
+        if not q:
+            break
+        print(answer(q, args.today)["text"] + "\n")
+
+
+if __name__ == "__main__":
+    main()
