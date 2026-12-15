@@ -50,12 +50,13 @@ Rate limits: model calls go out one at a time. On a 429 or 503 the assistant wai
 
 ## Evaluation
 
-Model used: **none yet.** The only key on the build machine was rejected by Groq, so the score below comes from retrieval mode. I will replace it with a model run before submitting.
+Model used: Groq free tier, `openai/gpt-oss-120b`, temperature 0.
 
-**Score: 18/19, retrieval only** (`eval_results.md`).
+**Score: 18/19 with the model** (`eval_results.md`, run on 15 Dec 2026). Twelve tests reached the model, two went to the date calculator and five to the out-of-scope rules. None fell back to retrieval.
 
-- Test 6, "When will I get my certificate?", fails: it declines instead of answering. After stopwords are dropped, only "certificate" matches §4, and retrieval needs two shared words. It errs in the safe direction, a decline rather than a wrong answer.
-- Test 17 (fail a quiz twice) passes in this mode only because "quiz" is the sole match. Retrieval cannot tell "the guide doesn't say" from "the guide says", so this pass is luck.
+Test 2, "How many attempts do I get per quiz, and which score counts?", fails by declining. The model's answer was right: "You get two attempts per quiz, and the higher (better) score is the one that counts." The grounding check turns number words into digits, so the pronoun in "the one that counts" became 1. §3 contains no 1, so the check declined. This is the over-decline the spec accepts ("rare false declines are acceptable; wrong answers are not"). The test is unchanged.
+
+Without a key, retrieval mode also scores 18/19 but fails test 6 instead. After stopwords are dropped, "When will I get my certificate?" shares only "certificate" with §4, and retrieval needs two shared words. Its pass on test 17 (fail a quiz twice) is luck: "quiz" is the only match, and retrieval cannot tell "the guide doesn't say" from "the guide says".
 
 ## Assumptions
 
@@ -67,10 +68,10 @@ Model used: **none yet.** The only key on the build machine was rejected by Groq
 ## Known limits
 
 - Retrieval mode is best effort. It returns a whole section and can over-answer when a question shares words with the guide but isn't covered by it.
-- The grounding check can over-decline: a correct answer that rephrases a number the guide doesn't spell the same way gets declined.
+- The grounding check can over-decline. Any number word in an answer must appear in the cited section, so "one" used as a pronoun counts as the number 1 (test 2 above).
 - Out-of-scope rules are a word list. "How much is the course?" has no listed word, so it reaches the model.
 - The gap log is a local file with no rotation.
 
 ## Next
 
-Run the 19 tests against a model and report that score. Then test with real, anonymised learner questions, because how learners actually phrase things is the biggest unknown. After that, add a "was this right?" button and a weekly report from the gap log.
+Stop the grounding check from reading "one" as a number when it is a pronoun ("the one that counts"), then rerun the evaluation. Then test with real, anonymised learner questions, because how learners actually phrase things is the biggest unknown. After that, add a "was this right?" button and a weekly report from the gap log.
